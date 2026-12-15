@@ -36,12 +36,14 @@
       <label class="check"><input type="checkbox"><span></span></label>
       <div class="meta"></div>
       <details>
-        <summary>Details</summary>
+        <summary>Details en wijzigen</summary>
         <form>
+          <label class="wide">Titel<input name="titel" required maxlength="160" pattern=".*\S.*"></label>
+          <label class="wide">Omschrijving<textarea name="tekst" rows="3" maxlength="3000"></textarea></label>
           <label>Verantwoordelijke<input name="owner" maxlength="80"></label>
           <label>Streefdatum<input name="due" type="date" min="1900-01-01" max="9999-12-31"></label>
           <label class="wide">Opmerkingen<textarea name="notes" rows="2" maxlength="2000"></textarea></label>
-          <div class="wide"><button>Bewaren</button> <button type="reset">Annuleren</button></div>
+          <div class="wide"><button>Bewaren</button> <button type="reset">Annuleren</button> <button type="button" class="delete">Verwijderen</button></div>
           <output class="wide"></output>
         </form>
       </details>

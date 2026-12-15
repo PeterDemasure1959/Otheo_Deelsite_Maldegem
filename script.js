@@ -19,7 +19,9 @@ function element(tag, text) {
 
 // Alleen vet en cursief, geen HTML uit gegevensbestanden invoegen.
 function format(node, item) {
-  node.append(element('b', item.titel), ' – ');
+  node.append(element('b', item.titel));
+  if (!item.tekst) return;
+  node.append(' – ');
   for (const part of item.tekst.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/)) {
     if (part.startsWith('**')) node.append(element('b', part.slice(2,-2)));
     else if (part.startsWith('*')) node.append(element('i', part.slice(1,-1)));
@@ -27,48 +29,83 @@ function format(node, item) {
   }
 }
 
+const sections = new Map();
+const defaults = [];
 function build(groups) {
-  groups.forEach((group, i) => {
+  groups.forEach((group,i)=>{
     const section = element('section','');
-    const heading = element('h2', (i+1) + '. ' + group.titel);
-    const badge = element('span','');
-    badge.className = 'badge';
     const row = element('div','');
-    row.className = 'row';
-    row.append(heading,badge);
+    row.className='row';
+    const badge = element('span','');
+    badge.className='badge';
+    row.append(element('h2',(i+1)+'. '+group.titel),badge);
     section.append(row);
-    for (const item of group.items) {
-      if (!item.id) {
-        const tip = element('p','');
-        format(tip,item);
-        section.append(tip);
-        continue;
-      }
-      if (!/^[a-z][a-z0-9_-]{0,63}$/.test(item.id) || tasks.has(item.id))
-        throw Error('Ongeldige of dubbele id in actiepunten.json');
-      const el = $('#task').content.firstElementChild.cloneNode(true);
-      const box = el.querySelector('input');
-      box.id = item.id;
-      const form = el.querySelector('form');
-      const details = el.querySelector('details');
-      format(el.querySelector('.check span'),item);
-      const task = {el,box,form,details,dirty:false};
-      tasks.set(item.id,task);
-      form.oninput = () => {task.dirty = true;};
-      form.onreset = () => {
-        task.dirty = false;
-        details.open = false;
-        queueMicrotask(render);
-      };
-      box.onchange = () => save(task,{done:box.checked});
-      form.onsubmit = event => {
-        event.preventDefault();
-        save(task,Object.fromEntries(new FormData(form)),true);
-      };
-      section.append(el);
-    }
     $('#list').append(section);
+    if(i<4){
+      const add=element('button','+ Actiepunt toevoegen');
+      add.className='add';
+      add.onclick=()=>addTask(i+1,group.titel);
+      section.append(add);
+      sections.set(i+1,section);
+      for(const item of group.items) defaults.push({...item,rubriek:i+1,done:false,
+        owner:'',due:null,notes:'',finished:null,rev:0});
+    } else for(const item of group.items){
+      const tip=element('p','');
+      format(tip,item);
+      section.append(tip);
+    }
   });
+}
+
+function addTask(rubriek,title) {
+  const dialog=element('dialog','');
+  dialog.innerHTML='<h2></h2><form><label class="wide">Titel<input name="titel" required maxlength="160"></label><label class="wide">Omschrijving (optioneel)<textarea name="tekst" rows="3" maxlength="3000"></textarea></label><div class="wide"><button>Bewaren</button> <button type="reset">Annuleren</button></div><output class="wide"></output></form>';
+  dialog.querySelector('h2').textContent=title+' · Nieuw actiepunt';
+  const form=dialog.querySelector('form');
+  form.onreset=()=>dialog.close();
+  dialog.onclose=()=>dialog.remove();
+  dialog.oncancel=e=>{if(busy)e.preventDefault();};
+  const id='t_'+crypto.randomUUID();
+  form.onsubmit=async e=>{
+    e.preventDefault();
+    const titel=form.elements.titel.value.trim();
+    if(!titel){form.elements.titel.focus();return;}
+    const state={id,titel,rubriek,tekst:form.elements.tekst.value,rev:0,done:false,owner:'',notes:'',due:null};
+    await sync({state});
+    if(tasks.has(id)) dialog.close();
+    else if(login.hidden===false) dialog.close();
+    else form.querySelector('output').textContent=$('#note').textContent;
+  };
+  document.body.append(dialog);
+  dialog.showModal();
+}
+
+function mount(item) {
+  const section=sections.get(item.rubriek);
+  const el = $('#task').content.firstElementChild.cloneNode(true);
+  const box = el.querySelector('input');
+  box.id = item.id;
+  const form = el.querySelector('form');
+  const details = el.querySelector('details');
+  format(el.querySelector('.check span'),item);
+  const task = {el,box,form,details,dirty:false};
+  tasks.set(item.id,task);
+  form.oninput = () => {task.dirty = true;};
+  form.onreset = event => {
+    event.preventDefault();
+    task.dirty = false;
+    details.open = false;
+    queueMicrotask(render);
+  };
+  box.onchange = () => save(task,{done:box.checked});
+  form.onsubmit = event => {
+    event.preventDefault();
+    save(task,Object.fromEntries(new FormData(form)),true);
+  };
+  el.querySelector('.delete').onclick=()=>{
+    if(confirm('‘'+task.state.titel+'’ uit de lijst verwijderen?')) save(task,{verwijderd:true});
+  };
+  section.insertBefore(el,section.querySelector('.add'));
 }
 
 function render() {
@@ -76,6 +113,9 @@ function render() {
   for (const task of tasks.values()) {
     const {state:s,el,box,form,dirty} = task;
     box.checked = s.done;
+    const label=el.querySelector('.check span');
+    label.replaceChildren();
+    format(label,s);
     total += Number(s.done);
     el.hidden = onlyOpen && s.done && !dirty;
     const date = d => d && d.split('-').reverse().join('/');
@@ -83,7 +123,7 @@ function render() {
       s.owner, s.due && 'Tegen '+date(s.due), s.finished && 'Afgewerkt op '+date(s.finished)
     ].filter(Boolean).join(' · ') + (s.notes ? '\n'+s.notes : '');
     if (!dirty) {
-      for (const key of ['owner','due','notes']) form.elements[key].value = s[key] || '';
+      for (const key of ['owner','due','notes','titel','tekst']) form.elements[key].value = s[key] || '';
       task.base = s.rev;
     }
     form.querySelector('output').textContent = task.base !== s.rev ?
@@ -91,32 +131,45 @@ function render() {
   }
   for (const section of document.querySelectorAll('section')) {
     const n = section.querySelectorAll('article').length;
-    if (n) {
+    if (section.querySelector(".add")) {
       section.querySelector('.badge').textContent = section.querySelectorAll(':checked').length+' / '+n;
-      section.hidden = !section.querySelector('article:not([hidden])');
+      section.hidden = false;
     }
   }
   $('#count').textContent = total+' van '+tasks.size+' afgerond';
-  $('#percent').textContent = Math.round(100*total/tasks.size)+'%';
-  $('progress').max = tasks.size;
+  $('#percent').textContent = Math.round(100*total/(tasks.size||1))+'%';
+  $('progress').max = tasks.size||1;
   $('progress').value = total;
   $('#summary').hidden = $('#list').hidden = false;
 }
 
 function apply(rows) {
+  const visible = rows.filter(r=>!r.verwijderd && sections.has(r.rubriek));
   for (const [id,task] of tasks) {
-    task.state = rows.find(row=>row.id===id) ||
-      {id,done:false,owner:'',due:null,notes:'',finished:null,rev:0};
+    if(!visible.some(r=>r.id===id)){
+      task.el.remove();
+      tasks.delete(id);
+    }
+  }
+  for(const item of visible){
+    if(!tasks.has(item.id)) mount(item);
+    tasks.get(item.id).state=item;
   }
   render();
 }
 
+function mergeLocal(rows){
+  const map=new Map(defaults.map(row=>[row.id,row]));
+  for(const row of rows) map.set(row.id,{...map.get(row.id),...row});
+  return [...map.values()];
+}
+
 function localRead() {
   const rows = localStorage.getItem(localKey);
-  if (rows) return JSON.parse(rows);
+  if (rows) return mergeLocal(JSON.parse(rows));
   const old = localStorage.getItem('maldegem-otheo-v1:'+location.pathname);
   const ids = ['social','logo','palette','photos','links','layout','articles','week53'];
-  return ids.filter((id,i)=>old?.[i]==='1').map(id=>({id,done:true,rev:0,owner:'',notes:''}));
+  return mergeLocal(ids.filter((id,i)=>old?.[i]==='1').map(id=>({id,done:true,rev:0,owner:'',notes:''})));
 }
 
 function localWrite(p) {
@@ -125,7 +178,7 @@ function localWrite(p) {
   if ((old?.rev || 0)!==p.rev) throw Error('409');
   const today = new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Brussels'});
   const next = {...p,rev:p.rev+1,finished:p.done ? old?.finished || today : null};
-  const result = [...rows.filter(r=>r.id!==p.id),next];
+  const result = old ? rows.map(r=>r.id===p.id ? next : r) : [...rows,next];
   localStorage.setItem(localKey,JSON.stringify(result));
   return result;
 }
@@ -151,7 +204,7 @@ async function sync(task, change, editing=false) {
   if (task) message('Bezig met bewaren…');
   try {
     const p = task ? {...task.state,...change} : null;
-    const rows = shared ? await post('/rest/v1/rpc/ot_checklist',p ? {p} : {})
+    const rows = shared ? await post('/rest/v1/rpc/ot_taken',p ? {p} : {})
                         : p ? localWrite(p) : localRead();
     if (editing) {
       task.dirty = false;
@@ -165,10 +218,10 @@ async function sync(task, change, editing=false) {
     message(shared ? 'Gedeelde lijst · bijgewerkt om '+new Date().toLocaleTimeString('nl-BE')
                    : 'Lokale versie · alleen bewaard in deze browser.');
   } catch (e) {
-    if (task) task.box.checked = task.state.done;
+    if (task?.box) task.box.checked = task.state.done;
     if (e.message==='409') {
       try {
-        apply(shared ? await post('/rest/v1/rpc/ot_checklist',{}) : localRead());
+        apply(shared ? await post('/rest/v1/rpc/ot_taken',{}) : localRead());
         message('Een andere gebruiker was je voor. Controleer de nieuwe stand.',true);
       } catch { message('Conflict. Vernieuw de pagina.',true); }
     } else if (shared && ['401','403'].includes(e.message)) {
@@ -236,7 +289,7 @@ async function start() {
         !config.publishableKey.startsWith('sb_publishable_')) throw Error('Configuratie');
     login.hidden = false;
     message('Meld je aan voor de gedeelde actielijst.');
-    const poll = () => {if (token && !document.hidden && !busy && !document.activeElement.closest('details form')) sync();};
+    const poll = () => {if (token && !$('dialog') && !document.hidden && !busy && !document.activeElement.closest('details form')) sync();};
     setInterval(poll,15000);
     document.addEventListener('visibilitychange',poll);
   } else if (['localhost','127.0.0.1','[::1]'].includes(location.hostname)) {

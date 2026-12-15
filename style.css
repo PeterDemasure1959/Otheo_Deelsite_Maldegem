@@ -48,3 +48,8 @@ section p:last-child {margin-bottom:0}
   h2 {font-size:14pt;break-after:avoid}
   article {padding:4px 0}
 }
+.add {color:var(--blue);background:#edf4fb;margin-top:8px;font-size:15px}
+.delete {color:#96331e;background:white;margin-top:4px}
+dialog {width:min(94%,510px);border:0;border-radius:16px;padding:24px;color:inherit}
+dialog::backdrop {background:#13263e66}
+@media print {.add,dialog {display:none!important}}
