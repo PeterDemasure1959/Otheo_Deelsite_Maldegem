@@ -1,0 +1,81 @@
+{
+  "supabase": {
+    "url": "",
+    "publishableKey": ""
+  },
+  "rubrieken": [
+    {
+      "titel": "Footer",
+      "items": [
+        {
+          "id": "social",
+          "titel": "Sociale media",
+          "tekst": "Inventariseren op welke sociale media onze parochie actief is. Momenteel verwijzen de knoppen naar de socialemediakanalen van Otheo op Facebook, Instagram, X en YouTube."
+        },
+        {
+          "id": "logo",
+          "titel": "Logo",
+          "tekst": "Het logo wijkt qua kleur af. Behouden, aanpassen of verwijderen?"
+        },
+        {
+          "id": "palette",
+          "titel": "Kleurenpalet",
+          "tekst": "De knop ‘Kleurenpalet’ verwijderen."
+        }
+      ]
+    },
+    {
+      "titel": "Media",
+      "items": [
+        {
+          "id": "photos",
+          "titel": "Foto’s",
+          "tekst": "Foto’s op punt zetten. De auteursrechtvermelding staat momenteel ook in de titel."
+        }
+      ]
+    },
+    {
+      "titel": "Pagina’s via Secondary",
+      "items": [
+        {
+          "id": "links",
+          "titel": "Links",
+          "tekst": "Testen of alle aangepaste links werken."
+        },
+        {
+          "id": "layout",
+          "titel": "Lay-out",
+          "tekst": "De lay-out van de pagina’s verbeteren."
+        }
+      ]
+    },
+    {
+      "titel": "Time gap",
+      "items": [
+        {
+          "id": "articles",
+          "titel": "Artikels actualiseren",
+          "tekst": "De migratie gebeurt een maand ‘te vroeg’. De artikels actualiseren aan de hand van een overzicht van de artikels op de oude microsite."
+        },
+        {
+          "id": "week53",
+          "titel": "Dubbele productie",
+          "tekst": "De artikels voor **week 53** zowel op de oude als op de nieuwe website publiceren."
+        }
+      ]
+    },
+    {
+      "titel": "Weetjes",
+      "items": [
+        {
+          "titel": "Blokken verplaatsen",
+          "tekst": "Klik op het blokje (tekst of foto) dat je wilt verplaatsen en sleep het naar de gewenste plaats. Laat de muisknop pas los als de muisaanwijzer precies op de blauwe tekst **‘Blok toevoegen +’** staat. Het blokje wordt daar automatisch ingevoegd. Bewaar je wijziging."
+        },
+        {
+          "titel": "Copyright",
+          "tekst": "Typ nooit **(c)** bij het invullen van het copyrightveld. Het volstaat de naam van de rechthebbende in te vullen, bijvoorbeeld *Parochie Maldegem*. Het copyrightsymbool wordt automatisch toegevoegd. Je ziet dan **©** *Parochie Maldegem*."
+        }
+      ]
+    }
+  ]
+}

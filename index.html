@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="nl-BE">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Actiepunten Otheo · Parochie Maldegem</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="script.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <small>PAROCHIE MALDEGEM · OTHEO</small>
+      <h1>Actiepunten nieuwe website</h1>
+      <div id="summary" hidden>
+        <div class="row"><strong id="count" aria-live="polite"></strong><span id="percent"></span></div>
+        <progress value="0" aria-label="Voortgang"></progress>
+        <nav>
+          <button id="filter" aria-pressed="false">Alleen openstaande</button>
+          <button id="print">Afdrukken</button>
+          <button id="refresh" hidden>Vernieuwen</button>
+        </nav>
+      </div>
+      <form id="login" hidden>
+        <label>E-mailadres<input type="email" name="email" autocomplete="username" required></label>
+        <label>Wachtwoord<input type="password" name="password" autocomplete="current-password" required></label>
+        <button>Aanmelden</button>
+      </form>
+      <div class="row"><p id="note" role="status">Actiepunten laden…</p><button id="logout" hidden>Afmelden</button></div>
+      <noscript>Schakel JavaScript in om de lijst te gebruiken.</noscript>
+    </header>
+    <div id="list" hidden></div>
+  </main>
+  <template id="task">
+    <article>
+      <label class="check"><input type="checkbox"><span></span></label>
+      <div class="meta"></div>
+      <details>
+        <summary>Details</summary>
+        <form>
+          <label>Verantwoordelijke<input name="owner" maxlength="80"></label>
+          <label>Streefdatum<input name="due" type="date" min="1900-01-01" max="9999-12-31"></label>
+          <label class="wide">Opmerkingen<textarea name="notes" rows="2" maxlength="2000"></textarea></label>
+          <div class="wide"><button>Bewaren</button> <button type="reset">Annuleren</button></div>
+          <output class="wide"></output>
+        </form>
+      </details>
+    </article>
+  </template>
+</body>
+</html>
