@@ -41,31 +41,28 @@ function build(groups) {
     row.append(element('h2',(i+1)+'. '+group.titel),badge);
     section.append(row);
     $('#list').append(section);
-    if(i<4){
-      const add=element('button','+ Actiepunt toevoegen');
-      add.className='add';
-      add.onclick=()=>addTask(i+1,group.titel);
-      section.append(add);
-      sections.set(i+1,section);
-      for(const item of group.items) defaults.push({...item,rubriek:i+1,done:false,
-        owner:'',due:null,notes:'',finished:null,rev:0});
-    } else for(const item of group.items){
-      const tip=element('p','');
-      format(tip,item);
-      section.append(tip);
-    }
+    const tip = i === 4;
+    if (tip) section.classList.add('weetjes');
+    const add=element('button',tip ? '+ Weetje toevoegen' : '+ Actiepunt toevoegen');
+    add.className='add';
+    add.onclick=()=>addTask(i+1,group.titel);
+    section.append(add);
+    sections.set(i+1,section);
+    group.items.forEach((item,j)=>defaults.push({...item,
+      id:tip ? 'weetje_'+(j+1) : item.id,rubriek:i+1,done:false,
+      owner:'',due:null,notes:'',finished:null,rev:0}));
   });
 }
 
 function addTask(rubriek,title) {
   const dialog=element('dialog','');
   dialog.innerHTML='<h2></h2><form><label class="wide">Titel<input name="titel" required maxlength="160"></label><label class="wide">Omschrijving (optioneel)<textarea name="tekst" rows="3" maxlength="3000"></textarea></label><div class="wide"><button>Bewaren</button> <button type="reset">Annuleren</button></div><output class="wide"></output></form>';
-  dialog.querySelector('h2').textContent=title+' · Nieuw actiepunt';
+  dialog.querySelector('h2').textContent=rubriek===5 ? 'Nieuw weetje' : title+' · Nieuw actiepunt';
   const form=dialog.querySelector('form');
   form.onreset=()=>dialog.close();
   dialog.onclose=()=>dialog.remove();
   dialog.oncancel=e=>{if(busy)e.preventDefault();};
-  const id='t_'+crypto.randomUUID();
+  const id=(rubriek===5 ? 'weetje_' : 't_')+crypto.randomUUID();
   form.onsubmit=async e=>{
     e.preventDefault();
     const titel=form.elements.titel.value.trim();
@@ -87,8 +84,19 @@ function mount(item) {
   box.id = item.id;
   const form = el.querySelector('form');
   const details = el.querySelector('details');
-  format(el.querySelector('.check span'),item);
-  const task = {el,box,form,details,dirty:false};
+  const label=el.querySelector('.check span');
+  if(item.rubriek===5){
+    const text=element('div','');
+    text.style.whiteSpace='pre-wrap';
+    text.append(label);
+    el.querySelector('.check').replaceWith(text);
+    el.querySelector('.meta').hidden=true;
+    details.style.marginLeft='0';
+    details.querySelector('summary').textContent='Weetje wijzigen';
+    for (const key of ['owner','due','notes']) form.elements[key].closest('label').remove();
+    form.elements.tekst.rows=5;
+  }
+  const task = {el,box,label,form,details,dirty:false};
   tasks.set(item.id,task);
   form.oninput = () => {task.dirty = true;};
   form.onreset = event => {
@@ -109,21 +117,21 @@ function mount(item) {
 }
 
 function render() {
-  let total = 0;
+  let total = 0, count = 0;
   for (const task of tasks.values()) {
     const {state:s,el,box,form,dirty} = task;
     box.checked = s.done;
-    const label=el.querySelector('.check span');
+    const label=task.label;
     label.replaceChildren();
     format(label,s);
-    total += Number(s.done);
-    el.hidden = onlyOpen && s.done && !dirty;
+    if(s.rubriek!==5){count++; total += Number(s.done);}
+    el.hidden = s.rubriek!==5 && onlyOpen && s.done && !dirty;
     const date = d => d && d.split('-').reverse().join('/');
     el.querySelector('.meta').textContent = [
       s.owner, s.due && 'Tegen '+date(s.due), s.finished && 'Afgewerkt op '+date(s.finished)
     ].filter(Boolean).join(' · ') + (s.notes ? '\n'+s.notes : '');
     if (!dirty) {
-      for (const key of ['owner','due','notes','titel','tekst']) form.elements[key].value = s[key] || '';
+      for (const key of ['owner','due','notes','titel','tekst']) if(form.elements[key]) form.elements[key].value = s[key] || '';
       task.base = s.rev;
     }
     form.querySelector('output').textContent = task.base !== s.rev ?
@@ -131,14 +139,16 @@ function render() {
   }
   for (const section of document.querySelectorAll('section')) {
     const n = section.querySelectorAll('article').length;
-    if (section.querySelector(".add")) {
+    if(section.classList.contains('weetjes')){
+      section.querySelector('.badge').textContent = n + (n===1?' weetje':' weetjes');
+    } else if (section.querySelector(".add")) {
       section.querySelector('.badge').textContent = section.querySelectorAll(':checked').length+' / '+n;
       section.hidden = false;
     }
   }
-  $('#count').textContent = total+' van '+tasks.size+' afgerond';
-  $('#percent').textContent = Math.round(100*total/(tasks.size||1))+'%';
-  $('progress').max = tasks.size||1;
+  $('#count').textContent = total+' van '+count+' afgerond';
+  $('#percent').textContent = Math.round(100*total/(count||1))+'%';
+  $('progress').max = count||1;
   $('progress').value = total;
   $('#summary').hidden = $('#list').hidden = false;
 }
