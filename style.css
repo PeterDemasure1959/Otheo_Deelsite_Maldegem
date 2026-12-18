@@ -25,7 +25,7 @@ article {padding:12px 0 9px;overflow-wrap:anywhere;break-inside:avoid}
 article+article {border-top:1px solid var(--line)}
 .check {display:flex;align-items:flex-start;gap:14px;cursor:pointer}
 input[type=checkbox] {flex:none;width:21px;height:21px;margin:2px 0;accent-color:var(--green);cursor:pointer}
-.check:has(:checked) span {color:#596e77;text-decoration:line-through}
+.check:has(:checked) span {color:#596e77;text-decoration:none}
 .meta,details {margin-left:35px}
 .meta {color:#426455;white-space:pre-wrap}
 summary {color:var(--blue);cursor:pointer;width:fit-content;padding-top:3px}
@@ -53,3 +53,7 @@ section p:last-child {margin-bottom:0}
 dialog {width:min(94%,510px);border:0;border-radius:16px;padding:24px;color:inherit}
 dialog::backdrop {background:#13263e66}
 @media print {.add,dialog {display:none!important}}
+.check:has(input:checked) span > b:first-child {
+    color: #008000;
+    font-weight: 800;
+}
